@@ -36,7 +36,7 @@ class GithubProvider:
     def __init__(self, token=GITHUB_TOKEN) -> "None":
         self.cl = Github(token)
 
-    def get_organization(self, org_name=GITHUB_ORG) -> "Organization":
+    def get_organization(self, org_name: str = GITHUB_ORG) -> "Organization":  # type: ignore
         return self.cl.get_organization(org_name)
 
     def get_default_branch(self, repo):
@@ -71,6 +71,10 @@ class GithubProvider:
         try:
             readme_file = repo.get_contents(readme_path, ref=branch_name)
             # README exists, update it
+
+            if isinstance(readme_file, list):
+                readme_file = readme_file[0]
+
             repo.update_file(
                 path=readme_path,
                 message="chore: update README with important notice",
@@ -78,7 +82,7 @@ class GithubProvider:
                 sha=readme_file.sha,
                 branch=branch_name,
             )
-            print(f"  Updated existing README.md")
+            print("  Updated existing README.md")
         except GithubException as e:
             if e.status == 404:
                 # README doesn't exist, create it
@@ -88,9 +92,9 @@ class GithubProvider:
                     content=readme_content,
                     branch=branch_name,
                 )
-                print(f"  Created new README.md")
+                print("  Created new README.md")
             else:
-                raise GithubException(f"Error accessing README.md: {e}")
+                raise
 
         pr_title = "(chore): add readme"
         pr_body = "automatic PR to add an important notification."
@@ -106,12 +110,11 @@ class GithubProvider:
                 print(f"  Pull request already exists for branch '{branch_name}'")
                 return True
             else:
-                raise GithubException(f"Error creating pull request: {e}")
+                raise
 
 
 def main():
-
-    print(f"Connecting to GitHub...")
+    print("Connecting to GitHub...")
     g_provider = GithubProvider()
 
     org = g_provider.get_organization()
@@ -124,7 +127,7 @@ def main():
     for repo in repos:
         g_provider.update_readme_in_repo(repo, README_CONTENT, BRANCH_NAME)
 
-    print(f"Summary:")
+    print("Summary:")
     print(f"  Successfully processed: {repo_count}")
 
 
