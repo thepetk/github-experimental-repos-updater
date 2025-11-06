@@ -154,6 +154,9 @@ class TestGithubProviderUpdateReadmeInRepo:
 
         mock_readme = Mock()
         mock_readme.sha = "readme_sha_123"
+        # Mock the decoded_content attribute to return bytes
+        existing_readme_content = "# Existing README\n\nSome content"
+        mock_readme.decoded_content = existing_readme_content.encode("utf-8")
         mock_repo.get_contents.return_value = mock_readme
 
         mock_pr = Mock()
@@ -165,7 +168,9 @@ class TestGithubProviderUpdateReadmeInRepo:
 
         mock_repo.update_file.assert_called_once()
         assert mock_repo.update_file.call_args[1]["path"] == "README.md"
-        assert mock_repo.update_file.call_args[1]["content"] == README_CONTENT
+        # Content should now be the README_CONTENT prepended to existing content
+        expected_content = f"{README_CONTENT}\n\n{existing_readme_content}"
+        assert mock_repo.update_file.call_args[1]["content"] == expected_content
         assert mock_repo.update_file.call_args[1]["branch"] == BRANCH_NAME
         assert mock_repo.update_file.call_args[1]["sha"] == "readme_sha_123"
 
@@ -198,6 +203,9 @@ class TestGithubProviderUpdateReadmeInRepo:
 
         mock_readme = Mock()
         mock_readme.sha = "readme_sha"
+        # Mock the decoded_content attribute to return bytes
+        existing_readme_content = "# Test README"
+        mock_readme.decoded_content = existing_readme_content.encode("utf-8")
         mock_repo.get_contents.return_value = mock_readme
 
         mock_pr = Mock()
@@ -228,6 +236,9 @@ class TestGithubProviderUpdateReadmeInRepo:
 
         mock_readme = Mock()
         mock_readme.sha = "readme_sha"
+        # Mock the decoded_content attribute to return bytes
+        existing_readme_content = "# Existing README"
+        mock_readme.decoded_content = existing_readme_content.encode("utf-8")
         mock_repo.get_contents.return_value = mock_readme
 
         mock_repo.create_pull.side_effect = GithubException(
@@ -277,6 +288,9 @@ class TestGithubProviderUpdateReadmeInRepo:
 
         mock_readme = Mock()
         mock_readme.sha = "readme_sha"
+        # Mock the decoded_content attribute to return bytes
+        existing_readme_content = "# Test README"
+        mock_readme.decoded_content = existing_readme_content.encode("utf-8")
         mock_repo.get_contents.return_value = mock_readme
 
         mock_repo.create_pull.side_effect = GithubException(
