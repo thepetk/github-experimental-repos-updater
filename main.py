@@ -22,7 +22,8 @@ if not GITHUB_ORG:
     sys.exit(1)
 
 # README_CONTENT: The content to add to README.md files
-README_CONTENT = "Important! This is an experimental repo used only for testing"
+README_CONTENT = """> [!IMPORTANT]
+> This is an experimental repo used only for testing"""
 
 # BRANCH_NAME: The branch name to use for the updates
 BRANCH_NAME = "automatic-update-readme"
@@ -39,12 +40,12 @@ class GithubProvider:
     def get_organization(self, org_name: str = GITHUB_ORG) -> "Organization":  # type: ignore
         return self.cl.get_organization(org_name)
 
-    def get_default_branch(self, repo):
+    def get_default_branch(self, repo: "Repository") -> "str":
         return repo.default_branch
 
     def update_readme_in_repo(
         self, repo: "Repository", readme_content: "str", branch_name: "str"
-    ):
+    ) -> "bool":
         """
         updates or creates README.md in a given repository
         """
@@ -70,15 +71,22 @@ class GithubProvider:
 
         try:
             readme_file = repo.get_contents(readme_path, ref=branch_name)
-            # README exists, update it
 
             if isinstance(readme_file, list):
                 readme_file = readme_file[0]
 
+            existing_content = readme_file.decoded_content.decode("utf-8")
+
+            if "[!IMPORTANT]" in existing_content:
+                # already there
+                return False
+
+            updated_content = f"{readme_content}\n\n{existing_content}"
+
             repo.update_file(
                 path=readme_path,
                 message="chore: update README with important notice",
-                content=readme_content,
+                content=updated_content,
                 sha=readme_file.sha,
                 branch=branch_name,
             )
@@ -113,7 +121,7 @@ class GithubProvider:
                 raise
 
 
-def main():
+def main() -> "None":
     print("Connecting to GitHub...")
     g_provider = GithubProvider()
 
